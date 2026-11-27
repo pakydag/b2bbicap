@@ -22,7 +22,7 @@
         <div class="flex items-center shrink-0">
             <a href="{{ route('public.home') }}" class="flex items-center transition-opacity hover:opacity-90">
                 @if(file_exists(public_path($siteLogo)))
-                    <img src="{{ asset($siteLogo) }}" alt="BICAP Absolutely Safe" class="h-10 sm:h-12 w-auto object-contain">
+                    <img src="{{ asset($siteLogo) }}" alt="BICAP Absolutely Safe" class="h-10 sm:h-12 w-auto object-contain" style="max-height: 48px !important; height: 48px !important;">
                 @else
                     <div class="flex items-center gap-2">
                         <span style="background-color: #fedb00 !important; color: #000000 !important;" class="inline-block w-8 h-8 rounded-sm transform -skew-x-12 flex items-center justify-center font-black text-lg">B</span>
