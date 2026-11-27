@@ -895,10 +895,16 @@
         const root = document.getElementById('accessibility-widget-root');
         if (!root) return;
 
-        const STORAGE_KEY = 'bicap_onetap_acc_state_v5';
+        const STORAGE_KEY = 'bicap_onetap_acc_state_v6';
         const docEl = document.documentElement;
         const ruler = document.getElementById('onetap-reading-line');
-        const originalFontSizes = new Map();
+
+        // Pulisci automaticamente chiavi legacy di test precedenti per evitare ingrandimenti indesiderati
+        try {
+            ['bicap_onetap_acc_state_v5', 'bicap_onetap_acc_state_v4', 'bicap_onetap_acc_state_v3', 'bicap_onetap_acc_state_v2', 'bicap_onetap_acc_state', 'onetap_accessibility_state'].forEach(k => {
+                localStorage.removeItem(k);
+            });
+        } catch (e) {}
 
         let state = {
             fontSizeLevel: 0,
@@ -917,7 +923,10 @@
 
         try {
             const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved) state = Object.assign(state, JSON.parse(saved));
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                state = Object.assign(state, parsed);
+            }
         } catch (e) {}
 
         const fontScaleMap = {
@@ -932,37 +941,20 @@
         };
 
         function updateDOMFontSizes(factor) {
-            if (factor === 1) {
+            // Rimuovi eventuali inline styles di font-size precedentemente iniettati
+            const scaled = document.querySelectorAll('[data-acc-scaled="true"]');
+            scaled.forEach(el => {
+                el.style.fontSize = '';
+                el.removeAttribute('data-acc-scaled');
+            });
+
+            if (!factor || factor === 1) {
                 docEl.style.fontSize = '';
             } else {
+                // Scala nativamente tramite la radice HTML: in questo modo tutti gli elementi rem
+                // (Tailwind CSS) scalano proporzionalmente senza moltiplicazioni anomale sui tag annidati
                 docEl.style.fontSize = (factor * 100) + '%';
             }
-
-            const textSelector = 'p, h1, h2, h3, h4, h5, h6, a, span, button, li, td, th, label, input, select';
-            const elements = document.querySelectorAll(textSelector);
-
-            elements.forEach(el => {
-                if (el.closest('#accessibility-widget-root') || el.closest('#cookie-consent-master-wrapper')) {
-                    return;
-                }
-
-                if (!originalFontSizes.has(el)) {
-                    const comp = window.getComputedStyle(el).fontSize;
-                    const parsed = parseFloat(comp);
-                    if (parsed && parsed > 0) {
-                        originalFontSizes.set(el, parsed);
-                    }
-                }
-
-                const baseSize = originalFontSizes.get(el);
-                if (baseSize) {
-                    if (factor === 1) {
-                        el.style.fontSize = '';
-                    } else {
-                        el.style.fontSize = Math.round(baseSize * factor) + 'px';
-                    }
-                }
-            });
         }
 
         const applyState = () => {
@@ -1110,6 +1102,9 @@
                         bigCursor: false,
                         hiddenTrigger: false
                     };
+                    try {
+                        localStorage.removeItem(STORAGE_KEY);
+                    } catch (e) {}
                 }
 
                 applyState();
@@ -1121,22 +1116,28 @@
                 const key = sw.dataset.profile;
                 state[key] = sw.checked;
 
-                if (key === 'visionImpaired' && sw.checked) {
-                    state.fontSizeLevel = Math.max(state.fontSizeLevel, 2);
-                    state.readableFont = true;
-                }
-                if (key === 'adhdMode' && sw.checked) {
-                    state.stopAnimations = true;
-                    state.highlightLinks = true;
-                }
-                if (key === 'seizureSafe' && sw.checked) {
-                    state.stopAnimations = true;
-                }
-                if (key === 'epilepsyMode' && sw.checked) {
-                    state.stopAnimations = true;
-                }
-                if (key === 'blindnessMode' && sw.checked) {
-                    state.highlightLinks = true;
+                if (key === 'visionImpaired') {
+                    if (sw.checked) {
+                        state.fontSizeLevel = Math.max(state.fontSizeLevel, 1);
+                        state.readableFont = true;
+                    } else {
+                        state.fontSizeLevel = 0;
+                        state.readableFont = false;
+                    }
+                } else if (key === 'adhdMode') {
+                    if (sw.checked) {
+                        state.stopAnimations = true;
+                        state.highlightLinks = true;
+                    } else {
+                        state.stopAnimations = false;
+                        state.highlightLinks = false;
+                    }
+                } else if (key === 'seizureSafe') {
+                    state.stopAnimations = sw.checked;
+                } else if (key === 'epilepsyMode') {
+                    state.stopAnimations = sw.checked;
+                } else if (key === 'blindnessMode') {
+                    state.highlightLinks = sw.checked;
                 }
 
                 applyState();

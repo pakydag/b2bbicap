@@ -14,7 +14,7 @@
 
     <!-- Dark Overlay with Centered Title & Breadcrumbs -->
     <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4 z-10" style="background: linear-gradient(to bottom, rgba(0,0,0,0.50) 0%, rgba(0,0,0,0.70) 100%);">
-        <h1 class="text-3xl sm:text-5xl md:text-6xl font-normal text-white uppercase tracking-wider mb-2" style="font-family: 'Montserrat', sans-serif; text-shadow: 0 2px 6px rgba(0,0,0,0.85); color: #ffffff !important;">
+        <h1 class="text-2xl sm:text-4xl md:text-5xl font-normal text-white uppercase tracking-wider mb-2" style="font-family: 'Montserrat', sans-serif; text-shadow: 0 2px 6px rgba(0,0,0,0.85); color: #ffffff !important;">
             {{ $articolo->titolo }}
         </h1>
         <div class="w-16 h-0.5 bg-white mx-auto my-3 shadow-sm" style="background-color: #ffffff !important;"></div>
