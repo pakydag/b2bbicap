@@ -140,10 +140,10 @@
                 <span class="text-2xl shrink-0">✅</span>
                 <div class="text-xs text-emerald-900 leading-relaxed">
                     <p class="font-black uppercase tracking-wider text-emerald-950 text-xs">
-                        ✓ {{ $isEn ? 'Definitive Order Confirmation' : "Conferma d'Ordine Definitiva" }}
+                        ✓ {{ $isEn ? 'Order Confirmation' : "Conferma d'Ordine" }}
                     </p>
                     <p class="mt-0.5">
-                        {{ $isEn ? 'This order has been confirmed and submitted to our management ERP system and is currently being processed for preparation and dispatch.' : "Questo ordine è stato validato e confermato definitivamente ed è attualmente in lavorazione per la preparazione ed evasione." }}
+                        {{ $isEn ? 'This order has been confirmed and submitted to our management ERP system and is currently being processed for preparation and dispatch.' : "Questo ordine è stato validato e confermato ed è attualmente in lavorazione per la preparazione ed evasione." }}
                     </p>
                 </div>
             </div>
@@ -167,7 +167,7 @@
                         {{ $isEn ? 'Modifications Accepted by Customer — Pending Final Validation' : "Modifiche Accettate dal Cliente — In Attesa di OK Finale Agente / Amministrazione" }}
                     </p>
                     <p class="mt-0.5">
-                        {{ $isEn ? 'The customer has accepted the order changes. The document is now awaiting final confirmation.' : "L'azienda cliente ha accettato le modifiche dell'ordine. Il documento è ora in attesa della conferma definitiva finale." }}
+                        {{ $isEn ? 'The customer has accepted the order changes. The document is now awaiting final confirmation.' : "L'azienda cliente ha accettato le modifiche dell'ordine. Il documento è ora in attesa della conferma finale." }}
                     </p>
                 </div>
             </div>
@@ -407,220 +407,6 @@
                 </tbody>
             </table>
         </div>
-
-        @php
-            $priceListSnap = $order->price_list_snapshot;
-            $hasSnap = !empty($priceListSnap) && !empty($priceListSnap['products']);
-            $assignedPriceListName = $order->price_list_name ?: ($order->customer?->priceList?->name ?? null);
-            $generalDiscPercent = $hasSnap 
-                ? (float)($priceListSnap['general_discount_percent'] ?? 0) 
-                : (float)($order->customer?->priceList?->general_discount_percent ?? 0);
-            $custBusName = $order->customer_business_name ?: ($order->customer?->business_name ?? null);
-            $uniqueProducts = $itemsList->pluck('product')->filter()->unique('id');
-        @endphp
-
-        <!-- Card Dettaglio Listino Prezzi & Fasce per Articoli in Ordine -->
-        @if($assignedPriceListName && ($hasSnap || $uniqueProducts->isNotEmpty()))
-            <div class="mb-8 bg-gradient-to-br from-indigo-50/70 via-white to-amber-50/40 border border-indigo-100 rounded-2xl p-5 sm:p-6 print:border-gray-300 print:bg-white page-break-inside-avoid">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-indigo-100/70 pb-3 mb-4">
-                    <div class="flex items-center gap-2.5">
-                        <span class="text-2xl">📋</span>
-                        <div>
-                            <span class="text-[9px] font-black text-indigo-500 uppercase tracking-widest block leading-none">{{ $isEn ? 'Reserved Commercial Terms' : 'Condizioni Listino Riservate' }}</span>
-                            <h4 class="font-black text-indigo-950 uppercase tracking-tight text-sm mt-0.5">
-                                {{ $assignedPriceListName }}
-                                @if($custBusName)
-                                    <span class="text-xs font-bold text-gray-400 lowercase">{{ $isEn ? 'for' : 'per' }}</span> <span class="text-xs font-black text-slate-900 uppercase">{{ $custBusName }}</span>
-                                @endif
-                            </h4>
-                        </div>
-                    </div>
-                    @if($generalDiscPercent > 0)
-                        <span class="inline-flex items-center gap-1.5 bg-indigo-100 text-indigo-900 border border-indigo-200 text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full self-start sm:self-auto">
-                            {{ $isEn ? 'General Price List Discount:' : 'Sconto Generale Listino:' }} -{{ floatval($generalDiscPercent) }}%
-                        </span>
-                    @endif
-                </div>
-
-                <div class="space-y-4">
-                    @if($hasSnap)
-                        @foreach($priceListSnap['products'] as $snapProd)
-                            @php
-                                $specificTiers = $snapProd['specific_tiers'] ?? [];
-                                $generalTiers = $snapProd['general_tiers'] ?? [];
-                            @endphp
-                            @if(!empty($specificTiers) || !empty($generalTiers))
-                                <div class="bg-white rounded-xl border border-gray-200 p-3.5 shadow-2xs">
-                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2.5 border-b border-gray-100 pb-2">
-                                        <div class="flex items-center gap-2">
-                                            <span class="font-black text-slate-900 text-xs uppercase">{{ $snapProd['name'] }}</span>
-                                            @if(!empty($snapProd['code']))
-                                                <span class="text-[10px] font-mono font-bold text-gray-400">({{ $snapProd['code'] }})</span>
-                                            @endif
-                                            @if(!empty($snapProd['brand']))
-                                                <span class="text-[10px] font-bold text-gray-400 uppercase">- {{ $snapProd['brand'] }}</span>
-                                            @endif
-                                        </div>
-                                        <div class="flex items-center gap-2">
-                                            <span class="text-[10px] text-gray-500 font-bold uppercase">{{ $isEn ? 'Base List Price:' : 'Prezzo Base di Listino:' }} € {{ number_format($snapProd['price'], 2, ',', '.') }}</span>
-                                            @if(!empty($specificTiers))
-                                                <span class="text-[9px] font-black bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">
-                                                    ⭐ {{ $isEn ? 'Item Custom Rule' : 'Regola Personalizzata Articolo' }}
-                                                </span>
-                                            @elseif(!empty($generalTiers))
-                                                <span class="text-[9px] font-black bg-indigo-100 text-indigo-900 border border-indigo-200 px-2 py-0.5 rounded-full">
-                                                    📉 {{ $isEn ? 'Quantity Tiers' : 'Fasce Sconto Quantità' }}
-                                                </span>
-                                            @endif
-                                        </div>
-                                    </div>
-
-                                    @if(!empty($specificTiers))
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                                            @foreach($specificTiers as $sTier)
-                                                <div class="bg-amber-50/50 rounded-xl border border-amber-200 p-2.5 flex flex-col justify-between">
-                                                    <div class="flex justify-between items-start mb-1">
-                                                        <span class="text-[10px] font-black text-gray-600 uppercase">
-                                                            @if($sTier['min_quantity'] > 1 || !empty($sTier['max_quantity']))
-                                                                {{ $isEn ? 'From ' . $sTier['min_quantity'] . (!empty($sTier['max_quantity']) ? ' to ' . $sTier['max_quantity'] : ' pcs onwards') : 'Da ' . $sTier['min_quantity'] . (!empty($sTier['max_quantity']) ? ' a ' . $sTier['max_quantity'] : ' in poi') . ' pz' }}
-                                                            @else
-                                                                {{ $isEn ? 'All Quantities (1+ pcs)' : 'Tutte le Quantità (1+ pz)' }}
-                                                            @endif
-                                                        </span>
-                                                        <span class="text-[9px] font-black text-amber-800 bg-amber-100/80 px-1.5 py-0.5 rounded border border-amber-300">
-                                                            {{ $sTier['rule_summary'] }}
-                                                        </span>
-                                                    </div>
-                                                    <div class="flex items-baseline justify-between mt-1 pt-1 border-t border-amber-200/50">
-                                                        <span class="text-[10px] text-gray-500 font-bold">{{ $isEn ? 'Reserved Price:' : 'Prezzo Riservato:' }}</span>
-                                                        <span class="text-xs font-black text-indigo-700">€ {{ number_format($sTier['tier_price'], 2, ',', '.') }}</span>
-                                                    </div>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    @elseif(!empty($generalTiers))
-                                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                            @foreach($generalTiers as $gTier)
-                                                <div class="bg-indigo-50/40 rounded-xl border border-indigo-100 p-2.5 flex flex-col justify-between">
-                                                    <div class="flex justify-between items-start mb-1">
-                                                        <span class="text-[10px] font-black text-gray-600 uppercase">
-                                                            {{ $gTier['min_quantity'] }}{{ !empty($gTier['max_quantity']) ? '-' . $gTier['max_quantity'] : '+' }} {{ $isEn ? 'pcs' : 'pz' }}
-                                                        </span>
-                                                        <span class="text-[9px] font-black text-indigo-700 bg-indigo-100/80 px-1.5 py-0.5 rounded border border-indigo-200">
-                                                            {{ $gTier['rule_summary'] }}
-                                                        </span>
-                                                    </div>
-                                                    <div class="flex items-baseline justify-between mt-1 pt-1 border-t border-indigo-100/60">
-                                                        <span class="text-[10px] text-gray-400 font-bold">{{ $isEn ? 'Price:' : 'Prezzo:' }}</span>
-                                                        <span class="text-xs font-black text-indigo-700">€ {{ number_format($gTier['tier_price'], 2, ',', '.') }}</span>
-                                                    </div>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    @endif
-                                </div>
-                            @endif
-                        @endforeach
-                    @else
-                        {{-- Fallback per ordini precedenti non ancora provvisti di snapshot --}}
-                        @foreach($uniqueProducts as $uProd)
-                            @php
-                                $assignedPriceList = $order->customer ? $order->customer->priceList : null;
-                                $specificTiers = $assignedPriceList ? \App\Models\B2bPriceListItem::where('b2b_price_list_id', $assignedPriceList->id)
-                                    ->where('b2b_product_id', $uProd->id)
-                                    ->orderBy('min_quantity', 'asc')
-                                    ->get() : collect();
-
-                                $generalTiers = ($assignedPriceList && $specificTiers->isEmpty())
-                                    ? \App\Models\B2bPriceListItem::where('b2b_price_list_id', $assignedPriceList->id)
-                                        ->whereNull('b2b_product_id')
-                                        ->orderBy('min_quantity', 'asc')
-                                        ->get()
-                                    : collect();
-                            @endphp
-
-                            @if($specificTiers->isNotEmpty() || $generalTiers->isNotEmpty())
-                                <div class="bg-white rounded-xl border border-gray-200 p-3.5 shadow-2xs">
-                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2.5 border-b border-gray-100 pb-2">
-                                        <div class="flex items-center gap-2">
-                                            <span class="font-black text-slate-900 text-xs uppercase">{{ $uProd->name }}</span>
-                                            @if($uProd->code)
-                                                <span class="text-[10px] font-mono font-bold text-gray-400">({{ $uProd->code }})</span>
-                                            @endif
-                                            @if($uProd->brand)
-                                                <span class="text-[10px] font-bold text-gray-400 uppercase">- {{ $uProd->brand->name }}</span>
-                                            @endif
-                                        </div>
-                                        <div class="flex items-center gap-2">
-                                            <span class="text-[10px] text-gray-500 font-bold uppercase">{{ $isEn ? 'Base List Price:' : 'Prezzo Base di Listino:' }} € {{ number_format($uProd->price, 2, ',', '.') }}</span>
-                                            @if($specificTiers->isNotEmpty())
-                                                <span class="text-[9px] font-black bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">
-                                                    ⭐ {{ $isEn ? 'Item Custom Rule' : 'Regola Personalizzata Articolo' }}
-                                                </span>
-                                            @elseif($generalTiers->isNotEmpty())
-                                                <span class="text-[9px] font-black bg-indigo-100 text-indigo-900 border border-indigo-200 px-2 py-0.5 rounded-full">
-                                                    📉 {{ $isEn ? 'Quantity Tiers' : 'Fasce Sconto Quantità' }}
-                                                </span>
-                                            @endif
-                                        </div>
-                                    </div>
-
-                                    @if($specificTiers->isNotEmpty())
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                                            @foreach($specificTiers as $sTier)
-                                                @php
-                                                    $tierPrice = $sTier->calculateUnitPrice($uProd->price);
-                                                @endphp
-                                                <div class="bg-amber-50/50 rounded-xl border border-amber-200 p-2.5 flex flex-col justify-between">
-                                                    <div class="flex justify-between items-start mb-1">
-                                                        <span class="text-[10px] font-black text-gray-600 uppercase">
-                                                            @if($sTier->min_quantity > 1 || !empty($sTier->max_quantity))
-                                                                {{ $isEn ? 'From ' . $sTier->min_quantity . ($sTier->max_quantity ? ' to ' . $sTier->max_quantity : ' pcs onwards') : 'Da ' . $sTier->min_quantity . ($sTier->max_quantity ? ' a ' . $sTier->max_quantity : ' in poi') . ' pz' }}
-                                                            @else
-                                                                {{ $isEn ? 'All Quantities (1+ pcs)' : 'Tutte le Quantità (1+ pz)' }}
-                                                            @endif
-                                                        </span>
-                                                        <span class="text-[9px] font-black text-amber-800 bg-amber-100/80 px-1.5 py-0.5 rounded border border-amber-300">
-                                                            {{ $sTier->rule_summary }}
-                                                        </span>
-                                                    </div>
-                                                    <div class="flex items-baseline justify-between mt-1 pt-1 border-t border-amber-200/50">
-                                                        <span class="text-[10px] text-gray-500 font-bold">{{ $isEn ? 'Reserved Price:' : 'Prezzo Riservato:' }}</span>
-                                                        <span class="text-xs font-black text-indigo-700">€ {{ number_format($tierPrice, 2, ',', '.') }}</span>
-                                                    </div>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    @elseif($generalTiers->isNotEmpty())
-                                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                            @foreach($generalTiers as $gTier)
-                                                @php
-                                                    $gTierPrice = $gTier->calculateUnitPrice($uProd->price);
-                                                @endphp
-                                                <div class="bg-indigo-50/40 rounded-xl border border-indigo-100 p-2.5 flex flex-col justify-between">
-                                                    <div class="flex justify-between items-start mb-1">
-                                                        <span class="text-[10px] font-black text-gray-600 uppercase">
-                                                            {{ $gTier->min_quantity }}{{ $gTier->max_quantity ? '-' . $gTier->max_quantity : '+' }} {{ $isEn ? 'pcs' : 'pz' }}
-                                                        </span>
-                                                        <span class="text-[9px] font-black text-indigo-700 bg-indigo-100/80 px-1.5 py-0.5 rounded border border-indigo-200">
-                                                            {{ $gTier->rule_summary }}
-                                                        </span>
-                                                    </div>
-                                                    <div class="flex items-baseline justify-between mt-1 pt-1 border-t border-indigo-100/60">
-                                                        <span class="text-[10px] text-gray-400 font-bold">{{ $isEn ? 'Price:' : 'Prezzo:' }}</span>
-                                                        <span class="text-xs font-black text-indigo-700">€ {{ number_format($gTierPrice, 2, ',', '.') }}</span>
-                                                    </div>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    @endif
-                                </div>
-                            @endif
-                        @endforeach
-                    @endif
-                </div>
-            </div>
-        @endif
 
         <!-- Totals Card -->
         <div class="flex flex-col sm:flex-row justify-between items-start gap-6 border-t border-gray-200 pt-6 page-break-inside-avoid">
