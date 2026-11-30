@@ -217,8 +217,7 @@
                 @endif
 
                 <div class="flex items-center gap-1.5 sm:gap-3">
-                    @if(Auth::user()->role === 'customer')
-                    <!-- Switcher Lingua (IT / EN) solo per clienti -->
+                    <!-- Switcher Lingua (IT / EN) accessibile a tutti (clienti, agenti e admin) -->
                     <div class="flex items-center bg-zinc-900 border border-zinc-800 rounded-xl p-0.5 shadow-sm shrink-0">
                         <a href="{{ route('set-locale', 'it') }}" class="px-1.5 sm:px-2 py-0.5 sm:py-1 text-[10px] sm:text-[11px] font-black uppercase rounded-lg transition {{ app()->getLocale() === 'it' ? 'bg-yellow-400 text-slate-950 shadow-xs' : 'text-zinc-400 hover:text-white' }}" title="Lingua Italiana">
                             🇮🇹<span class="hidden xs:inline ml-1">IT</span>
@@ -227,7 +226,6 @@
                             🇬🇧<span class="hidden xs:inline ml-1">EN</span>
                         </a>
                     </div>
-                    @endif
 
                     <!-- Carrello Rapido Mobile -->
                     <a href="{{ route('agent.cart') }}" class="md:hidden relative p-1.5 text-yellow-400 font-black text-xs flex items-center bg-zinc-900 border border-zinc-800 rounded-xl">
@@ -425,7 +423,7 @@
                     </main>
                     
                     <footer class="bg-white border-t border-gray-200 p-3 sm:p-4 text-center text-xs font-bold text-gray-400 shrink-0">
-                        &copy; {{ date('Y') }} {{ config('app.name') }} B2B Portal. Tutti i diritti riservati.
+                        &copy; {{ date('Y') }} {{ config('app.name') }} B2B Portal. {{ ($isEn ?? false) ? 'All rights reserved.' : 'Tutti i diritti riservati.' }}
                     </footer>
                 </div>
             </div>

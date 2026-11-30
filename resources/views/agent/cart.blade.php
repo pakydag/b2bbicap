@@ -1,5 +1,5 @@
 @php
-    $isEn = app()->getLocale() === 'en';
+    $isEn = (app()->getLocale() === 'en' || session('locale') === 'en' || (isset($customer) && $customer && $customer->locale === 'en'));
 @endphp
 <x-agent-layout>
     <x-slot name="header">
@@ -140,14 +140,14 @@
                                                         @csrf
                                                         <input type="hidden" name="index" value="{{ $index }}">
                                                         <button type="submit" name="action" value="decrease" 
-                                                                class="w-7 h-7 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 font-black text-gray-700 flex items-center justify-center transition shadow-sm text-sm" title="Riduci quantità">
+                                                                class="w-7 h-7 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 font-black text-gray-700 flex items-center justify-center transition shadow-sm text-sm" title="{{ $isEn ? 'Decrease quantity' : 'Riduci quantità' }}">
                                                             -
                                                         </button>
                                                         <input type="number" name="quantity" value="{{ $item['quantity'] }}" min="1" 
                                                                 onchange="this.form.submit()" 
                                                                 class="w-12 text-center rounded-lg border-transparent p-0 text-sm font-black text-slate-900 focus:border-indigo-500 focus:ring-0 bg-transparent">
                                                         <button type="submit" name="action" value="increase" 
-                                                                class="w-7 h-7 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 font-black text-gray-700 flex items-center justify-center transition shadow-sm text-sm" title="Aumenta quantità">
+                                                                class="w-7 h-7 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 font-black text-gray-700 flex items-center justify-center transition shadow-sm text-sm" title="{{ $isEn ? 'Increase quantity' : 'Aumenta quantità' }}">
                                                             +
                                                         </button>
                                                     </form>
@@ -163,7 +163,7 @@
                                                 <td class="px-4 py-5 text-center whitespace-nowrap">
                                                     <form action="{{ route('agent.cart.remove', $index) }}" method="POST">
                                                         @csrf @method('DELETE')
-                                                        <button type="submit" class="text-rose-400 hover:text-rose-600 hover:bg-rose-50 p-2 rounded-xl transition" title="Rimuovi dal carrello">
+                                                        <button type="submit" class="text-rose-400 hover:text-rose-600 hover:bg-rose-50 p-2 rounded-xl transition cursor-pointer" title="{{ $isEn ? 'Remove from cart' : 'Rimuovi dal carrello' }}">
                                                             <span class="text-2xl leading-none">&times;</span>
                                                         </button>
                                                     </form>

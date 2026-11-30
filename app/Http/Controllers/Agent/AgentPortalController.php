@@ -208,6 +208,10 @@ class AgentPortalController extends Controller
             }
             session()->put('b2b_selected_customer_id', $customerId);
             $customer = B2bCustomer::with('priceList')->find($customerId);
+            if ($customer && !empty($customer->locale)) {
+                session(['locale' => $customer->locale]);
+                \Illuminate\Support\Facades\App::setLocale($customer->locale);
+            }
         } else {
             session()->forget('b2b_selected_customer_id');
             $customer = null;
@@ -221,6 +225,8 @@ class AgentPortalController extends Controller
             $this->persistCart($cart);
         }
 
+        $isEn = $this->isEnglishLocale($customer);
+
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
@@ -232,10 +238,29 @@ class AgentPortalController extends Controller
         }
 
         $msg = $customer 
-            ? "Cliente attivo impostato: {$customer->business_name}. I prezzi del catalogo e del carrello sono stati aggiornati al suo listino."
-            : "Selezione cliente rimossa. Vengono mostrati i prezzi di listino base.";
+            ? ($isEn 
+                ? "Active customer set: {$customer->business_name}. Catalog and cart prices updated to their price list."
+                : "Cliente attivo impostato: {$customer->business_name}. I prezzi del catalogo e del carrello sono stati aggiornati al suo listino.")
+            : ($isEn 
+                ? "Customer selection removed. Base list prices are now shown."
+                : "Selezione cliente rimossa. Vengono mostrati i prezzi di listino base.");
 
         return redirect()->back()->with('success', $msg);
+    }
+
+    protected function isEnglishLocale(?B2bCustomer $customer = null): bool
+    {
+        if (app()->getLocale() === 'en' || session('locale') === 'en') {
+            return true;
+        }
+        if ($customer && $customer->locale === 'en') {
+            return true;
+        }
+        $selectedCust = $this->getSelectedCustomer();
+        if ($selectedCust && $selectedCust->locale === 'en') {
+            return true;
+        }
+        return false;
     }
 
     protected function getSelectedCustomer(?Request $request = null)
@@ -413,12 +438,13 @@ class AgentPortalController extends Controller
         ]);
 
         $customer = $this->getSelectedCustomer($request);
+        $isEn = $this->isEnglishLocale($customer);
         $cart = session()->get('b2b_cart', []);
         $addedCount = 0;
         $warningMessage = null;
         $giacenzaData = $this->getGiacenzaData();
 
-        $validateStock = function($variant, $deliveryDate, $qtyRequested, $currentCartQty) use ($giacenzaData, &$warningMessage) {
+        $validateStock = function($variant, $deliveryDate, $qtyRequested, $currentCartQty) use ($giacenzaData, &$warningMessage, $isEn) {
             $match = $this->findGiacenzaMatch($variant->product, $giacenzaData);
             if (!$match) return $qtyRequested;
             
@@ -431,7 +457,9 @@ class AgentPortalController extends Controller
                 $qtyToAdd = $availableQty - $currentCartQty;
                 if ($qtyToAdd < 0) $qtyToAdd = 0;
                 
-                $warningMessage = "Una o più quantità richieste superavano la giacenza e sono state ridotte al massimo disponibile.";
+                $warningMessage = $isEn
+                    ? "One or more requested quantities exceeded available stock and were reduced to the maximum available."
+                    : "Una o più quantità richieste superavano la giacenza e sono state ridotte al massimo disponibile.";
                 return $qtyToAdd;
             }
             
@@ -558,37 +586,41 @@ class AgentPortalController extends Controller
                 return redirect()->route('agent.cart')->with('warning', $warningMessage);
             }
 
-            return redirect()->route('agent.cart')->with('success', 'Prodotti aggiunti al carrello.');
+            return redirect()->route('agent.cart')->with('success', $isEn ? 'Products added to cart.' : 'Prodotti aggiunti al carrello.');
         }
 
-        return redirect()->back()->with('error', 'Nessuna quantità inserita.');
+        return redirect()->back()->with('error', $isEn ? 'No quantity entered.' : 'Nessuna quantità inserita.');
     }
 
     public function removeFromCart($index)
     {
         $cart = session()->get('b2b_cart', []);
+        $customer = $this->getSelectedCustomer();
+        $isEn = $this->isEnglishLocale($customer);
+
         if (isset($cart[$index])) {
             unset($cart[$index]);
             $cart = array_values($cart);
             
             // Ricalcola i prezzi per l'intero carrello usando le quantità per gruppo di consegna
-            $customer = $this->getSelectedCustomer();
             $cart = $this->recalculateCartPrices($cart, $customer);
 
             session()->put('b2b_cart', $cart);
             $this->persistCart($cart);
         }
-        return redirect()->back()->with('success', 'Rimosso dal carrello.');
+        return redirect()->back()->with('success', $isEn ? 'Removed from cart.' : 'Rimosso dal carrello.');
     }
 
     public function updateCart(Request $request)
     {
         $cart = session()->get('b2b_cart', []);
+        $customer = $this->getSelectedCustomer($request);
+        $isEn = $this->isEnglishLocale($customer);
 
         $giacenzaData = $this->getGiacenzaData();
         $warningMessage = null;
 
-        $checkAndUpdateQty = function(&$item, $newQty) use ($giacenzaData, &$warningMessage) {
+        $checkAndUpdateQty = function(&$item, $newQty) use ($giacenzaData, &$warningMessage, $isEn) {
             if ($newQty <= 0) {
                 $item['quantity'] = 0;
                 return;
@@ -608,7 +640,9 @@ class AgentPortalController extends Controller
                 
                 if ($newQty > $availableQty) {
                     $newQty = $availableQty;
-                    $warningMessage = "La quantità richiesta per {$product->name} (Taglia $size) supera la giacenza ($availableQty pz).";
+                    $warningMessage = $isEn
+                        ? "The requested quantity for {$product->name} (Size $size) exceeds available stock ($availableQty pcs)."
+                        : "La quantità richiesta per {$product->name} (Taglia $size) supera la giacenza ($availableQty pz).";
                 }
             }
             $item['quantity'] = $newQty;
@@ -641,7 +675,6 @@ class AgentPortalController extends Controller
         $cart = array_values($cart);
 
         // Ricalcola i prezzi per ogni riga in base al cliente ed alla nuova quantità per gruppo
-        $customer = $this->getSelectedCustomer($request);
         $cart = $this->recalculateCartPrices($cart, $customer);
 
         session()->put('b2b_cart', $cart);
@@ -651,14 +684,17 @@ class AgentPortalController extends Controller
             return redirect()->back()->with('warning', $warningMessage);
         }
 
-        return redirect()->back()->with('success', 'Quantità e prezzi nel carrello aggiornati.');
+        return redirect()->back()->with('success', $isEn ? 'Cart quantities and prices updated.' : 'Quantità e prezzi nel carrello aggiornati.');
     }
 
     public function checkout()
     {
         $cart = session()->get('b2b_cart', []);
+        $customer = $this->getSelectedCustomer();
+        $isEn = $this->isEnglishLocale($customer);
+
         if (empty($cart)) {
-            return redirect()->route('agent.catalog')->with('error', 'Il carrello è vuoto.');
+            return redirect()->route('agent.catalog')->with('error', $isEn ? 'Your cart is empty.' : 'Il carrello è vuoto.');
         }
         
         $customers = B2bCustomer::all();
@@ -668,10 +704,13 @@ class AgentPortalController extends Controller
     public function processCheckout(Request $request)
     {
         $user = auth()->user();
+        $customer = $this->getSelectedCustomer($request);
+        $isEn = $this->isEnglishLocale($customer);
+
         if ($user->role === 'customer') {
             $customerId = $user->b2b_customer_id;
             if (!$customerId) {
-                return redirect()->back()->with('error', 'Il tuo account non è associato ad alcuna azienda B2B.');
+                return redirect()->back()->with('error', $isEn ? 'Your account is not associated with any B2B company.' : 'Il tuo account non è associato ad alcuna azienda B2B.');
             }
         } else {
             $request->validate([
@@ -959,12 +998,15 @@ class AgentPortalController extends Controller
             }
         }
 
-        $msg = 'Messaggio / Note della sede salvate con successo per l\'Ordine #' . $order->id . '.';
+        $isEn = $this->isEnglishLocale($order->customer);
+        $msg = $isEn
+            ? "Headquarters message / notes saved successfully for Order #{$order->id}."
+            : 'Messaggio / Note della sede salvate con successo per l\'Ordine #' . $order->id . '.';
         if ($notesChanged && $order->status !== 'confirmed' && $order->status !== 'cancelled') {
-            $msg .= ' Ordine posto in attesa di presa visione del cliente.';
+            $msg .= $isEn ? ' Order placed awaiting customer review.' : ' Ordine posto in attesa di presa visione del cliente.';
         }
         if ($emailSent && !empty($custEmail)) {
-            $msg .= ' Email di notifica inviata al cliente (' . $custEmail . ').';
+            $msg .= $isEn ? " Notification email sent to customer ({$custEmail})." : ' Email di notifica inviata al cliente (' . $custEmail . ').';
         }
 
         return redirect()->back()->with('success', $msg);
@@ -982,8 +1024,10 @@ class AgentPortalController extends Controller
             abort(403);
         }
 
+        $isEn = $this->isEnglishLocale($order->customer);
+
         if ($order->status === 'confirmed') {
-            return redirect()->back()->with('error', 'Un ordine già confermato ed inviato alla sede non può più essere modificato.');
+            return redirect()->back()->with('error', $isEn ? 'A confirmed order submitted to headquarters cannot be modified.' : 'Un ordine già confermato ed inviato alla sede non può più essere modificato.');
         }
 
         $request->validate([
@@ -1097,9 +1141,11 @@ class AgentPortalController extends Controller
             }
         }
 
-        $msg = 'Modifiche dell\'Ordine #' . $order->id . ' salvate con successo! Ordine posto in attesa di approvazione del cliente.';
+        $msg = $isEn
+            ? "Modifications for Order #{$order->id} saved successfully! Order placed awaiting customer approval."
+            : 'Modifiche dell\'Ordine #' . $order->id . ' salvate con successo! Ordine posto in attesa di approvazione del cliente.';
         if ($emailSent && !empty($custEmail)) {
-            $msg .= ' Email di notifica rettifica inviata al cliente (' . $custEmail . ').';
+            $msg .= $isEn ? " Revision notification email sent to customer ({$custEmail})." : ' Email di notifica rettifica inviata al cliente (' . $custEmail . ').';
         }
 
         return redirect()->back()->with('success', $msg);
@@ -1143,9 +1189,12 @@ class AgentPortalController extends Controller
             }
         }
 
-        $msg = 'Hai accettato le modifiche dell\'Ordine #' . $order->id . '. L\'ordine è stato confermato con successo.';
+        $isEn = $this->isEnglishLocale($order->customer);
+        $msg = $isEn
+            ? "You have accepted the modifications for Order #{$order->id}. The order has been successfully confirmed."
+            : 'Hai accettato le modifiche dell\'Ordine #' . $order->id . '. L\'ordine è stato confermato con successo.';
         if (!empty($csvResult['uploaded'])) {
-            $msg .= ' File ' . $csvResult['filename'] . ' trasmesso nella cartella Input dell\'FTP.';
+            $msg .= $isEn ? " File {$csvResult['filename']} transmitted to FTPS Input folder." : ' File ' . $csvResult['filename'] . ' trasmesso nella cartella Input dell\'FTP.';
         }
 
         return redirect()->back()->with('success', $msg);
@@ -1186,7 +1235,8 @@ class AgentPortalController extends Controller
             }
         }
 
-        return redirect()->back()->with('success', 'Hai rifiutato le modifiche dell\'Ordine #' . $order->id . '. L\'agente è stato notificato.');
+        $isEn = $this->isEnglishLocale($order->customer);
+        return redirect()->back()->with('success', $isEn ? "You have rejected the modifications for Order #{$order->id}. The agent has been notified." : 'Hai rifiutato le modifiche dell\'Ordine #' . $order->id . '. L\'agente è stato notificato.');
     }
 
     public function cancelOrder(Request $request, B2bOrder $order)
@@ -1201,12 +1251,14 @@ class AgentPortalController extends Controller
             abort(403, 'Non sei autorizzato ad annullare questo ordine.');
         }
 
+        $isEn = $this->isEnglishLocale($order->customer);
+
         if ($order->status === 'confirmed') {
-            return redirect()->back()->with('error', 'Impossibile annullare l\'ordine #' . $order->id . ' in quanto è già stato confermato ed inviato alla sede.');
+            return redirect()->back()->with('error', $isEn ? "Cannot cancel Order #{$order->id} as it has already been confirmed and transmitted to headquarters." : 'Impossibile annullare l\'ordine #' . $order->id . ' in quanto è già stato confermato ed inviato alla sede.');
         }
 
         if ($order->status === 'cancelled') {
-            return redirect()->back()->with('warning', 'Questo ordine è già stato annullato.');
+            return redirect()->back()->with('warning', $isEn ? 'This order has already been cancelled.' : 'Questo ordine è già stato annullato.');
         }
 
         $order->update(['status' => 'cancelled']);
@@ -1237,7 +1289,7 @@ class AgentPortalController extends Controller
             }
         }
 
-        return redirect()->back()->with('success', 'Ordine #' . $order->id . ' annullato con successo. Le notifiche sono state inviate al cliente ed all\'agente.');
+        return redirect()->back()->with('success', $isEn ? "Order #{$order->id} cancelled successfully. Notifications sent to customer and agent." : 'Ordine #' . $order->id . ' annullato con successo. Le notifiche sono state inviate al cliente ed all\'agente.');
     }
 
     public function confirmOrder(Request $request, B2bOrder $order)
@@ -1252,8 +1304,10 @@ class AgentPortalController extends Controller
             abort(403);
         }
 
+        $isEn = $this->isEnglishLocale($order->customer);
+
         if ($order->status === 'confirmed') {
-            return redirect()->back()->with('error', 'Questo ordine è già stato confermato.');
+            return redirect()->back()->with('error', $isEn ? 'This order has already been confirmed.' : 'Questo ordine è già stato confermato.');
         }
 
         // VERIFICA DISPONIBILITÀ DI MAGAZZINO REALI PRIMA DELLA CONFERMA ORDINE
@@ -1274,22 +1328,30 @@ class AgentPortalController extends Controller
             $match = $this->findGiacenzaMatch($product, $giacenzaData);
 
             if (!$match) {
-                $insufficientItems[] = "{$product->name} (Taglia {$size}): Articolo non sincronizzato col magazzino.";
+                $insufficientItems[] = $isEn
+                    ? "{$product->name} (Size {$size}): Item not synchronized with warehouse."
+                    : "{$product->name} (Taglia {$size}): Articolo non sincronizzato col magazzino.";
                 continue;
             }
 
             $availableStock = $this->getAvailableStock($match, $size, $deliveryDate);
             if ($reqQty > $availableStock) {
                 if (empty($deliveryDate)) {
-                    $insufficientItems[] = "{$product->name} (Taglia {$size}): Richiesti {$reqQty} pz, Disponibilità immediata in magazzino {$availableStock} pz.";
+                    $insufficientItems[] = $isEn
+                        ? "{$product->name} (Size {$size}): Requested {$reqQty} pcs, Immediate warehouse stock {$availableStock} pcs."
+                        : "{$product->name} (Taglia {$size}): Richiesti {$reqQty} pz, Disponibilità immediata in magazzino {$availableStock} pz.";
                 } else {
-                    $insufficientItems[] = "{$product->name} (Taglia {$size}): Richiesti {$reqQty} pz, Disponibilità per la data {$deliveryDate}: {$availableStock} pz.";
+                    $insufficientItems[] = $isEn
+                        ? "{$product->name} (Size {$size}): Requested {$reqQty} pcs, Availability for date {$deliveryDate}: {$availableStock} pcs."
+                        : "{$product->name} (Taglia {$size}): Richiesti {$reqQty} pz, Disponibilità per la data {$deliveryDate}: {$availableStock} pz.";
                 }
             }
         }
 
         if (!empty($insufficientItems)) {
-            $errorMessage = "Impossibile confermare l'Ordine #" . $order->id . " a causa di giacenze di magazzino insufficienti: " . implode(" | ", $insufficientItems);
+            $errorMessage = $isEn
+                ? "Cannot confirm Order #{$order->id} due to insufficient warehouse stock: " . implode(" | ", $insufficientItems)
+                : "Impossibile confermare l'Ordine #" . $order->id . " a causa di giacenze di magazzino insufficienti: " . implode(" | ", $insufficientItems);
             return redirect()->back()->with('error', $errorMessage);
         }
 
@@ -1326,12 +1388,12 @@ class AgentPortalController extends Controller
             }
         }
 
-        $msg = 'Ordine #' . $order->id . ' confermato con successo!';
+        $msg = $isEn ? "Order #{$order->id} confirmed successfully!" : 'Ordine #' . $order->id . ' confermato con successo!';
         if ($csvResult['uploaded']) {
-            $msg .= ' File ' . $csvResult['filename'] . ' trasmesso nella cartella Input dell\'FTP.';
+            $msg .= $isEn ? " File {$csvResult['filename']} transmitted to FTPS Input folder." : ' File ' . $csvResult['filename'] . ' trasmesso nella cartella Input dell\'FTP.';
         }
         if ($emailSent && !empty($custEmail)) {
-            $msg .= ' Email di conferma inviata al cliente (' . $custEmail . ').';
+            $msg .= $isEn ? " Confirmation email sent to customer ({$custEmail})." : ' Email di conferma inviata al cliente (' . $custEmail . ').';
         }
 
         return redirect()->back()->with('success', $msg);

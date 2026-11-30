@@ -16,8 +16,8 @@ class SetLocaleMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // Il pannello di amministrazione e l'area agenti rimangono in lingua Italiana
-        if ($request->is('amministrazione*') || $request->is('agente*')) {
+        // Il pannello di amministrazione rimane in lingua Italiana
+        if ($request->is('amministrazione*')) {
             App::setLocale('it');
             return $next($request);
         }
