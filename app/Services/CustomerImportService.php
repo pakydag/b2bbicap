@@ -350,8 +350,15 @@ class CustomerImportService
         $downloadOk = @ftp_get($conn, $tempPath, $foundRemote, FTP_BINARY);
         @ftp_close($conn);
 
-        if (!$downloadOk || !file_exists($tempPath) || filesize($tempPath) === 0) {
-            $msg = "File clienti non trovato o download non riuscito da FTPS ({$foundRemote}).";
+        if (!$downloadOk) {
+            $msg = "Download del file clienti da FTPS non riuscito ({$foundRemote}). Verificare che il file esista nella cartella Output.";
+            Log::warning("[CustomerImportService] {$msg}");
+            if (file_exists($tempPath)) @unlink($tempPath);
+            return ['success' => false, 'message' => $msg];
+        }
+
+        if (!file_exists($tempPath) || filesize($tempPath) === 0) {
+            $msg = "Il file clienti ({$foundRemote}) sul server FTPS è vuoto (0 byte). Verificare che l'esportazione dal gestionale BICAP sia stata completata correttamente.";
             Log::warning("[CustomerImportService] {$msg}");
             if (file_exists($tempPath)) @unlink($tempPath);
             return ['success' => false, 'message' => $msg];
