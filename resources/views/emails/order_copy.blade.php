@@ -332,10 +332,11 @@
                 @if($order->status === 'confirmed')
                     <div style="margin-bottom: 22px; padding: 16px 18px; background-color: #f0fdf4; border: 1px solid #bbf7d0; border-left: 5px solid #16a34a; border-radius: 10px;">
                         <h4 style="margin: 0 0 6px; font-size: 13px; font-weight: 800; color: #166534; text-transform: uppercase; letter-spacing: 0.5px;">
-                            ✓ Ordine Confermato
+                            ✓ {{ $isEnglish ? 'Order Confirmation' : 'Ordine Confermato' }}
                         </h4>
                         <p style="margin: 0; font-size: 12.5px; color: #14532d; line-height: 1.55;">
-                            Il tuo ordine è stato <strong>confermato e trasmesso al sistema gestionale</strong> ed è attualmente in lavorazione per la preparazione ed evasione.
+                            {{ $isEnglish ? 'Handled by our sales department.' : 'Preso in carico dal nostro commerciale.' }}<br>
+                            {{ $isEnglish ? 'The order may be subject to variations which will be promptly communicated to you.' : "L'ordine potrebbe subire variazioni che vi saranno tempestivamente comunicate." }}
                         </p>
                     </div>
                 @elseif($order->status === 'revision_pending')

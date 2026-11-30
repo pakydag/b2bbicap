@@ -143,7 +143,8 @@
                         ✓ {{ $isEn ? 'Order Confirmation' : "Conferma d'Ordine" }}
                     </p>
                     <p class="mt-0.5">
-                        {{ $isEn ? 'This order has been confirmed and submitted to our management ERP system and is currently being processed for preparation and dispatch.' : "Questo ordine è stato validato e confermato ed è attualmente in lavorazione per la preparazione ed evasione." }}
+                        {{ $isEn ? 'Handled by our sales department.' : 'Preso in carico dal nostro commerciale.' }}<br>
+                        {{ $isEn ? 'The order may be subject to variations which will be promptly communicated to you.' : "L'ordine potrebbe subire variazioni che vi saranno tempestivamente comunicate." }}
                     </p>
                 </div>
             </div>
