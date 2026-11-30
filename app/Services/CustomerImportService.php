@@ -64,6 +64,7 @@ class CustomerImportService
         $nameCol = -1;
         $vatCol = -1;
         $portoCol = -1;
+        $paymentConditionCol = -1;
 
         foreach ($headerLower as $idx => $name) {
             if (in_array($name, ['cf_codicecf', 'codicecf', 'codice_cliente', 'codice', 'code', 'id_cliente'])) {
@@ -74,10 +75,12 @@ class CustomerImportService
                 $vatCol = $idx;
             } elseif (in_array($name, ['porto', 'cf_porto', 'tipo_porto', 'porto_tipo', 'porto_merce', 'porto_franco', 'condizioni_porto', 'spese_porto']) || str_contains($name, 'porto')) {
                 $portoCol = $idx;
+            } elseif (in_array($name, ['cp_descrizione', 'cp_desc', 'condizioni_pagamento', 'condizione_pagamento', 'pagamento', 'payment_condition', 'cond_pagamento', 'metodo_pagamento']) || str_contains($name, 'cp_desc') || str_contains($name, 'pagamento')) {
+                $paymentConditionCol = $idx;
             }
         }
 
-        // Se non trovati via header esatto, prova con euristica posizionale (es. formato Bicap standard: Tipo, Codice, Nome)
+        // Se non trovati via header esatto, prova con euristica posizionale (es. formato Bicap standard: Tipo, Codice, Nome, Porto, CP_Descrizione)
         if ($codeCol === -1 || $nameCol === -1) {
             if (count($header) >= 3 && str_contains(strtolower($header[0]), 'tipo')) {
                 $codeCol = 1;
@@ -87,6 +90,12 @@ class CustomerImportService
                 $codeCol = 0;
                 $nameCol = 1;
             }
+        }
+        if ($portoCol === -1 && count($header) >= 4) {
+            $portoCol = 3;
+        }
+        if ($paymentConditionCol === -1 && count($header) >= 5) {
+            $paymentConditionCol = 4;
         }
 
         if ($codeCol === -1 || $nameCol === -1) {
@@ -98,6 +107,11 @@ class CustomerImportService
             ];
         }
 
+        // Cache in memoria delle condizioni di pagamento per velocizzare l'importazione
+        $paymentConditionsCache = \App\Models\B2bPaymentCondition::all()->keyBy(function ($item) {
+            return strtolower(trim($item->name));
+        });
+
         $created = 0;
         $updated = 0;
         $errors = [];
@@ -107,12 +121,26 @@ class CustomerImportService
             $name = isset($row[$nameCol]) ? trim((string)$row[$nameCol]) : '';
             $vat = ($vatCol !== -1 && isset($row[$vatCol])) ? trim((string)$row[$vatCol]) : null;
             $porto = ($portoCol !== -1 && isset($row[$portoCol])) ? trim((string)$row[$portoCol]) : null;
+            $paymentConditionStr = ($paymentConditionCol !== -1 && isset($row[$paymentConditionCol])) ? trim((string)$row[$paymentConditionCol]) : null;
 
             if (empty($code) && empty($name)) {
                 continue;
             }
 
             try {
+                // Risolvi o crea la condizione di pagamento da CP_Descrizione
+                $paymentCondId = null;
+                if ($paymentConditionStr !== null && $paymentConditionStr !== '') {
+                    $pKey = strtolower(trim($paymentConditionStr));
+                    if (!isset($paymentConditionsCache[$pKey])) {
+                        $createdCond = \App\Models\B2bPaymentCondition::create([
+                            'name' => $paymentConditionStr,
+                        ]);
+                        $paymentConditionsCache[$pKey] = $createdCond;
+                    }
+                    $paymentCondId = $paymentConditionsCache[$pKey]->id;
+                }
+
                 // 1. Cerca per codice cliente esistente
                 $customer = null;
                 if (!empty($code)) {
@@ -138,6 +166,9 @@ class CustomerImportService
                     if ($portoCol !== -1 && $porto !== null && $porto !== '') {
                         $updateData['porto'] = $porto;
                     }
+                    if ($paymentCondId !== null) {
+                        $updateData['payment_condition_id'] = $paymentCondId;
+                    }
                     $customer->update($updateData);
                     $updated++;
                 } else {
@@ -148,6 +179,9 @@ class CustomerImportService
                     ];
                     if ($portoCol !== -1 && $porto !== null && $porto !== '') {
                         $createData['porto'] = $porto;
+                    }
+                    if ($paymentCondId !== null) {
+                        $createData['payment_condition_id'] = $paymentCondId;
                     }
                     B2bCustomer::create($createData);
                     $created++;
@@ -306,7 +340,7 @@ class CustomerImportService
         $username = env('FTPS_GIACENZE_USERNAME', 'bicapb2b');
         $password = env('FTPS_GIACENZE_PASSWORD', 'lB24RiL=^D');
 
-        $candidates = ['Output/Clienti_Bicap.xlsx', 'Output/Clienti.xlsx', 'Output/Clienti_Bicap.csv', 'Output/Clienti.csv'];
+        $candidates = ['Output/Clienti_Bicap_B2B.xlsx', 'Output/Clienti_Bicap.xlsx', 'Output/Clienti.xlsx', 'Output/Clienti_Bicap.csv', 'Output/Clienti.csv'];
 
         $conn = @ftp_ssl_connect($host, 21, 15);
         if (!$conn) {

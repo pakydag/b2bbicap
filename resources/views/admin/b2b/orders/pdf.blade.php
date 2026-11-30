@@ -257,7 +257,7 @@
                         <p><span class="font-bold text-gray-400 uppercase">{{ $isEn ? 'AGENT EMAIL:' : 'EMAIL AGENTE:' }}</span> {{ $order->agent->email }}</p>
                     @endif
                     <p class="pt-2"><span class="font-bold text-gray-400 uppercase">{{ $isEn ? 'PAYMENT TERMS:' : 'CONDIZIONI PAGAMENTO:' }}</span></p>
-                    <p class="font-bold text-indigo-700 uppercase">{{ $order->payment_method ?: ($order->customer->paymentCondition->name ?? ($isEn ? 'Standard Terms' : 'Da concordare / Standard')) }}</p>
+                    <p class="font-bold text-indigo-700 uppercase">{{ $order->payment_method ?: ($order->customer?->paymentCondition?->name ?? ($isEn ? 'Standard Terms' : 'Da concordare / Standard')) }}</p>
                 </div>
             </div>
         </div>

@@ -742,6 +742,7 @@ class AgentPortalController extends Controller
             'customer_phone' => $b2bCustomer->phone,
             'customer_email' => $b2bCustomer->email,
             'customer_porto' => $b2bCustomer->porto,
+            'payment_method' => $b2bCustomer->paymentCondition?->name,
             'price_list_name' => $b2bCustomer->priceList?->name,
             'internal_reference' => $request->internal_reference,
             'status' => 'confirmed',
