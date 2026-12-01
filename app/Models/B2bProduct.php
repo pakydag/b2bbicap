@@ -123,6 +123,29 @@ class B2bProduct extends Model
     }
 
     /**
+     * Restituisce il prezzo al pubblico con IVA per l'e-commerce (/sito),
+     * letto dalla colonna "PREZZO CON IVA" del Google Sheet salvata in characteristics.
+     * Se non valorizzato, effettua fallback sul prezzo B2B.
+     */
+    public function getEcommercePriceAttribute(): float
+    {
+        $c = $this->characteristics ?? [];
+        $raw = $c['PREZZO CON IVA'] ?? ($c['prezzo-con-iva'] ?? null);
+        if ($raw !== null && $raw !== '') {
+            if (is_numeric($raw)) {
+                $val = (float) $raw;
+            } else {
+                $val = (float) str_replace(',', '.', preg_replace('/[^\d.,]/', '', (string) $raw));
+            }
+            if ($val > 0) {
+                return $val;
+            }
+        }
+
+        return (float) ($this->price ?? 0);
+    }
+
+    /**
      * Restituisce la descrizione localizzata in base alla lingua corrente (IT / EN).
      */
     public function getLocalizedDescriptionAttribute(): string

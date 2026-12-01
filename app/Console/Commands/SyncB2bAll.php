@@ -181,7 +181,7 @@ class SyncB2bAll extends Command
                 $characteristics[$key] = trim($value);
             }
 
-            // Estrazione Prezzo dal file Google Sheet (colonna "PREZZO CON IVA")
+            // Estrazione Prezzo al pubblico con IVA dal Google Sheet (usato dall'e-commerce /sito)
             $rawGooglePrice = $data['PREZZO CON IVA'] ?? ($data['prezzo-con-iva'] ?? null);
             $googlePrice = 0.0;
             if (!empty($rawGooglePrice)) {
@@ -189,25 +189,26 @@ class SyncB2bAll extends Command
                 $googlePrice = (float)$cleanPrice;
             }
 
-            // Create or update B2bProduct: il prezzo è preso direttamente dal Google Sheet
             $characteristics['PREZZO CON IVA'] = $googlePrice;
 
             // Identificato univocamente dalla combinazione di codice E nome
-            $product = B2bProduct::updateOrCreate(
-                [
-                    'code' => $codice,
-                    'name' => $nome,
-                ],
-                [
-                    'b2b_brand_id' => $brand->id,
-                    'description' => $data['descrizione-articolo-it'] ?? '',
-                    'image' => $data['FOTO-PRINCIPALE-PRODOTTO-WEB'] ?? null,
-                    'price' => $googlePrice,
-                    'has_stock' => true,
-                    'is_active' => true,
-                    'characteristics' => $characteristics
-                ]
-            );
+            // Il prezzo B2B (colonna price) viene sincronizzato da Giacenza.csv, non dal Google Sheet
+            $product = B2bProduct::firstOrNew([
+                'code' => $codice,
+                'name' => $nome,
+            ]);
+            if (!$product->exists) {
+                $product->price = 0;
+            }
+            $product->fill([
+                'b2b_brand_id' => $brand->id,
+                'description' => $data['descrizione-articolo-it'] ?? '',
+                'image' => $data['FOTO-PRINCIPALE-PRODOTTO-WEB'] ?? null,
+                'has_stock' => true,
+                'is_active' => true,
+                'characteristics' => $characteristics,
+            ]);
+            $product->save();
 
             // Varianti (taglie 35-49)
             $existingSizes = [];
@@ -301,41 +302,60 @@ class SyncB2bAll extends Command
     }
 
     /**
-     * Aggiorna le giacenze effettive delle varianti dal file Giacenza.csv
+     * Aggiorna i prezzi B2B e le giacenze effettive delle varianti dal file Giacenza.csv
      */
     protected function updateProductStocksFromGiacenza(): void
     {
-        $this->info("Aggiornamento disponibilità varianti da Giacenza.csv...");
+        $this->info("Aggiornamento prezzi B2B e disponibilità varianti da Giacenza.csv...");
         $agentController = app(\App\Http\Controllers\Agent\AgentPortalController::class);
         $giacenzaData = $agentController->getGiacenzaData();
         $products = B2bProduct::with('variants')->get();
         $updatedVariantsCount = 0;
+        $updatedPricesCount = 0;
 
         foreach ($products as $product) {
             $match = $agentController->findGiacenzaMatch($product, $giacenzaData);
-            if ($match && isset($match['current_stock'])) {
-                $totalStock = 0;
-                foreach ($product->variants as $variant) {
-                    $size = $variant->size;
-                    // Quantità netta disponibile in pronta consegna (giacenza fisica - impegnato)
-                    $qty = max(0, (int)($match['current_stock'][$size] ?? 0));
-                    if ((int)$variant->quantity !== $qty) {
-                        $variant->quantity = $qty;
-                        $variant->save();
-                        $updatedVariantsCount++;
+            if ($match) {
+                $dirty = false;
+
+                // Aggiorna prezzo B2B dalla colonna F del file Giacenza.csv
+                if (!empty($match['price']) && (float)$match['price'] > 0) {
+                    $newPrice = (float)$match['price'];
+                    if (abs((float)$product->price - $newPrice) > 0.001) {
+                        $product->price = $newPrice;
+                        $dirty = true;
+                        $updatedPricesCount++;
                     }
-                    $totalStock += $qty;
                 }
-                $hasStock = ($totalStock > 0);
-                if ($product->has_stock !== $hasStock) {
-                    $product->has_stock = $hasStock;
+
+                if (isset($match['current_stock'])) {
+                    $totalStock = 0;
+                    foreach ($product->variants as $variant) {
+                        $size = $variant->size;
+                        // Quantità netta disponibile in pronta consegna (giacenza fisica - impegnato)
+                        $qty = max(0, (int)($match['current_stock'][$size] ?? 0));
+                        if ((int)$variant->quantity !== $qty) {
+                            $variant->quantity = $qty;
+                            $variant->save();
+                            $updatedVariantsCount++;
+                        }
+                        $totalStock += $qty;
+                    }
+                    $hasStock = ($totalStock > 0);
+                    if ($product->has_stock !== $hasStock) {
+                        $product->has_stock = $hasStock;
+                        $dirty = true;
+                    }
+                }
+
+                if ($dirty) {
                     $product->save();
                 }
             }
         }
 
-        $this->info("Disponibilità giacenze aggiornate per {$updatedVariantsCount} varianti.");
-        Log::info("[SyncB2bAll] Disponibilità giacenze aggiornate per {$updatedVariantsCount} varianti da Giacenza.csv.");
+        $this->info("Prezzi B2B aggiornati per {$updatedPricesCount} prodotti; disponibilità giacenze aggiornate per {$updatedVariantsCount} varianti.");
+        Log::info("[SyncB2bAll] Prezzi B2B aggiornati per {$updatedPricesCount} prodotti; giacenze aggiornate per {$updatedVariantsCount} varianti da Giacenza.csv.");
     }
 
     /**

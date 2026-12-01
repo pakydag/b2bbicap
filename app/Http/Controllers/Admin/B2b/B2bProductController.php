@@ -248,7 +248,7 @@ class B2bProductController extends Controller
                 $characteristics[$key] = trim($value);
             }
 
-            // Estrazione Prezzo dal file Google Sheet (colonna "PREZZO CON IVA")
+            // Estrazione Prezzo al pubblico con IVA dal Google Sheet (usato dall'e-commerce /sito)
             $rawGooglePrice = $data['PREZZO CON IVA'] ?? ($data['prezzo-con-iva'] ?? null);
             $googlePrice = 0.0;
             if (!empty($rawGooglePrice)) {
@@ -258,22 +258,23 @@ class B2bProductController extends Controller
 
             $characteristics['PREZZO CON IVA'] = $googlePrice;
 
-            // Create or update B2bProduct: il prezzo è preso direttamente dal Google Sheet
-            $product = \App\Models\B2bProduct::updateOrCreate(
-                [
-                    'code' => $codice,
-                    'name' => $nome,
-                ],
-                [
-                    'b2b_brand_id' => $brand->id,
-                    'description' => $data['descrizione-articolo-it'] ?? '',
-                    'image' => $data['FOTO-PRINCIPALE-PRODOTTO-WEB'] ?? null,
-                    'price' => $googlePrice,
-                    'has_stock' => true,
-                    'is_active' => true,
-                    'characteristics' => $characteristics
-                ]
-            );
+            // Create or update B2bProduct: il prezzo B2B (colonna price) viene sincronizzato da Giacenza.csv
+            $product = \App\Models\B2bProduct::firstOrNew([
+                'code' => $codice,
+                'name' => $nome,
+            ]);
+            if (!$product->exists) {
+                $product->price = 0;
+            }
+            $product->fill([
+                'b2b_brand_id' => $brand->id,
+                'description' => $data['descrizione-articolo-it'] ?? '',
+                'image' => $data['FOTO-PRINCIPALE-PRODOTTO-WEB'] ?? null,
+                'has_stock' => true,
+                'is_active' => true,
+                'characteristics' => $characteristics,
+            ]);
+            $product->save();
 
             // Update variants (sizes 35 to 49) based on non-empty GTIN values
             // We DO NOT use delete() to avoid cascading deletion of b2b_order_items!

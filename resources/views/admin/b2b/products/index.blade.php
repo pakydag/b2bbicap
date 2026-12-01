@@ -104,7 +104,7 @@
                         <h3 class="text-base font-black text-gray-900 uppercase tracking-tight">Giacenze FTPS (Giacenza.csv)</h3>
                     </div>
                     <p class="text-xs text-gray-500 mb-2 leading-relaxed">
-                        Scarica l'ultimo file <strong>Giacenza.csv</strong> da FTPS (<code>51.75.145.169 / Output</code>) per aggiornare giacenze e date di consegna.
+                        Scarica l'ultimo file <strong>Giacenza.csv</strong> da FTPS (<code>51.75.145.169 / Output</code>) per aggiornare prezzi B2B, giacenze e date di consegna.
                     </p>
                     @if(!empty($lastGiacenzeSync))
                         <div class="mb-3 bg-blue-50/70 border border-blue-200 rounded-xl px-3 py-2 text-xs flex items-center gap-2 text-blue-900 font-medium">

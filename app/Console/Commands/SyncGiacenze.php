@@ -132,36 +132,55 @@ class SyncGiacenze extends Command
 
     protected function updateProductStocks()
     {
-        $this->info("Aggiornamento disponibilità varianti da Giacenza.csv...");
+        $this->info("Aggiornamento prezzi B2B e disponibilità varianti da Giacenza.csv...");
         
         $agentController = app(\App\Http\Controllers\Agent\AgentPortalController::class);
         $giacenzaData = $agentController->getGiacenzaData();
         $products = \App\Models\B2bProduct::with('variants')->get();
         $updatedVariantsCount = 0;
+        $updatedPricesCount = 0;
 
         foreach ($products as $product) {
             $match = $agentController->findGiacenzaMatch($product, $giacenzaData);
-            if ($match && isset($match['current_stock'])) {
-                $totalStock = 0;
-                foreach ($product->variants as $variant) {
-                    $size = $variant->size;
-                    $qty = max(0, (int)($match['current_stock'][$size] ?? 0));
-                    if ((int)$variant->quantity !== $qty) {
-                        $variant->quantity = $qty;
-                        $variant->save();
-                        $updatedVariantsCount++;
+            if ($match) {
+                $dirty = false;
+
+                // Aggiorna prezzo B2B dalla colonna F del file Giacenza.csv
+                if (!empty($match['price']) && (float)$match['price'] > 0) {
+                    $newPrice = (float)$match['price'];
+                    if (abs((float)$product->price - $newPrice) > 0.001) {
+                        $product->price = $newPrice;
+                        $dirty = true;
+                        $updatedPricesCount++;
                     }
-                    $totalStock += $qty;
                 }
-                $hasStock = ($totalStock > 0);
-                if ($product->has_stock !== $hasStock) {
-                    $product->has_stock = $hasStock;
+
+                if (isset($match['current_stock'])) {
+                    $totalStock = 0;
+                    foreach ($product->variants as $variant) {
+                        $size = $variant->size;
+                        $qty = max(0, (int)($match['current_stock'][$size] ?? 0));
+                        if ((int)$variant->quantity !== $qty) {
+                            $variant->quantity = $qty;
+                            $variant->save();
+                            $updatedVariantsCount++;
+                        }
+                        $totalStock += $qty;
+                    }
+                    $hasStock = ($totalStock > 0);
+                    if ($product->has_stock !== $hasStock) {
+                        $product->has_stock = $hasStock;
+                        $dirty = true;
+                    }
+                }
+
+                if ($dirty) {
                     $product->save();
                 }
             }
         }
         
-        $this->info("Aggiornate disponibilità per $updatedVariantsCount varianti.");
-        Log::info("[SyncGiacenze] Aggiornate disponibilità per $updatedVariantsCount varianti.");
+        $this->info("Aggiornati prezzi B2B per $updatedPricesCount prodotti e disponibilità per $updatedVariantsCount varianti.");
+        Log::info("[SyncGiacenze] Aggiornati prezzi B2B per $updatedPricesCount prodotti e disponibilità per $updatedVariantsCount varianti.");
     }
 }

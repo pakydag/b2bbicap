@@ -110,7 +110,7 @@ class PublicShopCartController extends Controller
                 }
             }
 
-            $price = $b2bProduct->price ? (float)$b2bProduct->price : 89.00;
+            $price = $b2bProduct->ecommerce_price > 0 ? $b2bProduct->ecommerce_price : 89.00;
             $foto = $b2bProduct->image_url ?: ($b2bProduct->characteristics['FOTO-PRINCIPALE-PRODOTTO-WEB'] ?? null);
 
             if (isset($cart[$cartKey])) {

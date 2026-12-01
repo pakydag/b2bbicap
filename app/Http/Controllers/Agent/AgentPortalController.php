@@ -1594,6 +1594,8 @@ class AgentPortalController extends Controller
                     'future_committed' => [],   // date => [ size => qty ] (Impegnato Futuro per data di consegna)
                     'total_qty' => 0
                 ];
+            } elseif (($data[$code]['price'] ?? 0) <= 0 && $priceFloat > 0) {
+                $data[$code]['price'] = $priceFloat;
             }
             
             $titoloLower = strtolower($titolo);

@@ -6,7 +6,7 @@
     $isEn = app()->getLocale() === 'en';
     $c = $product->characteristics ?? [];
     $cat = $c['CAT-SICUREZZA'] ?? ($c['CAT-SICUREZZA-FILTRO'] ?? '');
-    $price = $product->price ? (float)$product->price : 89.00;
+    $price = $product->ecommerce_price > 0 ? $product->ecommerce_price : 89.00;
     
     // All Photos (Solo quelle realmente esistenti nel catalogo per evitare thumbnail rotte)
     $photos = $product->getValidGalleryPhotos();

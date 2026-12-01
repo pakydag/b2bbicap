@@ -115,7 +115,7 @@ class PublicController extends Controller
                 'subtitle' => $subtitle,
                 'brand' => $brandName,
                 'image' => $p->image_url,
-                'price' => (float)$p->price,
+                'price' => $p->ecommerce_price,
                 'tipologia' => $tipologia,
                 'categoria' => $cat,
                 'materiale' => $materiale,
