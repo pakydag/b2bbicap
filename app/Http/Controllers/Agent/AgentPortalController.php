@@ -841,7 +841,7 @@ class AgentPortalController extends Controller
         $csvResult = $this->exportOrderToFtpCsv($order);
         $uploadedCsvFiles = $csvResult['uploaded_files'] ?? [];
 
-        // Invio di UNA SOLA notifica email a Cliente e Agente per l'ordine unico
+        // Invio notifica email a Cliente, Agente, email B2B principale (es. b2b@bicap.shop) ed eventuali indirizzi per conoscenza (b2b_order_cc_email)
         try {
             $order->loadMissing('customer.user', 'customer.agents', 'agent', 'items.product.brand', 'items.variant');
             $custEmail = $order->customer?->user?->email ?: $order->customer?->email;
@@ -858,13 +858,40 @@ class AgentPortalController extends Controller
                 ? "New Confirmed B2B Order #{$order->id}" 
                 : "Nuovo Ordine B2B Confermato #{$order->id}";
 
+            $titleInternal = "Copia Ordine B2B #{$order->id}";
+
+            $sentEmails = [];
+
             if (!empty($custEmail)) {
-                \Illuminate\Support\Facades\Mail::to($custEmail)
-                    ->send(new \App\Mail\B2bOrderCopy($order, null, 'none', $titleCust));
+                try {
+                    \Illuminate\Support\Facades\Mail::to($custEmail)
+                        ->send(new \App\Mail\B2bOrderCopy($order, null, 'none', $titleCust));
+                    $sentEmails[] = $custEmail;
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning("[OrderCreatedMail] Errore invio al cliente {$custEmail} per ordine #{$order->id}: " . $e->getMessage());
+                }
             }
-            if (!empty($agentEmail)) {
-                \Illuminate\Support\Facades\Mail::to($agentEmail)
-                    ->send(new \App\Mail\B2bOrderCopy($order, null, 'none', $titleAgent));
+
+            if (!empty($agentEmail) && !in_array(strtolower(trim($agentEmail)), array_map('strtolower', $sentEmails), true)) {
+                try {
+                    \Illuminate\Support\Facades\Mail::to($agentEmail)
+                        ->send(new \App\Mail\B2bOrderCopy($order, null, 'none', $titleAgent));
+                    $sentEmails[] = $agentEmail;
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning("[OrderCreatedMail] Errore invio all'agente {$agentEmail} per ordine #{$order->id}: " . $e->getMessage());
+                }
+            }
+
+            // Copia a email B2B principale (es. b2b@bicap.shop) e agli indirizzi per conoscenza configurati
+            $internalRecipients = \App\Mail\B2bOrderCopy::getInternalCopyRecipients($sentEmails);
+            foreach ($internalRecipients as $copyEmail) {
+                try {
+                    \Illuminate\Support\Facades\Mail::to($copyEmail)
+                        ->send(new \App\Mail\B2bOrderCopy($order, null, 'none', $titleInternal));
+                    $sentEmails[] = $copyEmail;
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning("[OrderCreatedMail] Errore invio copia interna a {$copyEmail} per ordine #{$order->id}: " . $e->getMessage());
+                }
             }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning("[OrderCreatedMail] Errore invio notifica email ordine #{$order->id}: " . $e->getMessage());

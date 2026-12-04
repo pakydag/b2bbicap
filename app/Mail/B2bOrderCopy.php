@@ -99,6 +99,42 @@ class B2bOrderCopy extends Mailable
     }
 
     /**
+     * Restituisce gli indirizzi email interni (email mittente B2B principale + eventuali indirizzi
+     * "per conoscenza" configurati in b2b_order_cc_email) a cui inviare copia degli ordini B2B,
+     * escludendo eventuali indirizzi già notificati.
+     */
+    public static function getInternalCopyRecipients(array $excludeEmails = []): array
+    {
+        $excluded = array_map(fn($e) => strtolower(trim((string) $e)), array_filter($excludeEmails));
+        $candidates = [];
+
+        $b2bMainEmail = Setting::where('key', 'mail_from_address')->value('value') ?: config('mail.from.address');
+        if (!empty($b2bMainEmail)) {
+            $candidates[] = trim((string) $b2bMainEmail);
+        }
+
+        $ccSetting = Setting::where('key', 'b2b_order_cc_email')->value('value');
+        if (!empty($ccSetting)) {
+            $parts = preg_split('/[,;\s]+/', (string) $ccSetting, -1, PREG_SPLIT_NO_EMPTY);
+            foreach ($parts as $part) {
+                $candidates[] = trim($part);
+            }
+        }
+
+        $result = [];
+        $seen = $excluded;
+        foreach ($candidates as $email) {
+            $lower = strtolower($email);
+            if ($lower !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) && !in_array($lower, $seen, true)) {
+                $result[] = $email;
+                $seen[] = $lower;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
      * Get the message content definition.
      */
     public function content(): Content

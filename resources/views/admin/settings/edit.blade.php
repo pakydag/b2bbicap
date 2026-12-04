@@ -281,6 +281,11 @@
                                         <label class="block text-gray-700 text-xs font-bold uppercase tracking-wider mb-1.5">Nome Mittente</label>
                                         <input type="text" name="mail_from_name" value="{{ old('mail_from_name', $settings['mail_from_name'] ?? '') }}" class="shadow-sm border border-gray-300 rounded-lg w-full py-2 px-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white" placeholder="es. Calzaturificio 5b">
                                     </div>
+                                    <div class="md:col-span-2 lg:col-span-4 pt-2 border-t border-slate-200/80">
+                                        <label class="block text-gray-700 text-xs font-bold uppercase tracking-wider mb-1.5">📩 Email Copia Ordini B2B (Per Conoscenza)</label>
+                                        <input type="text" name="b2b_order_cc_email" value="{{ old('b2b_order_cc_email', $settings['b2b_order_cc_email'] ?? '') }}" class="shadow-sm border border-gray-300 rounded-lg w-full py-2 px-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white" placeholder="es. ordini@bicap.it (oppure più indirizzi separati da virgola)">
+                                        <p class="text-[11px] text-gray-500 mt-1">Indirizzo (o indirizzi separati da virgola) che riceverà automaticamente per conoscenza una copia di ogni ordine effettuato sul Portale B2B da clienti o agenti, oltre all'email mittente B2B e all'agente.</p>
+                                    </div>
                                 </div>
 
                                 <!-- Test invio email B2B -->

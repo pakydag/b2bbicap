@@ -69,7 +69,7 @@ class SettingController extends Controller
 
         $generalSettings = [
             'site_domain', 'site_logo', 'site_favicon', 
-            'mail_mailer', 'mail_host', 'mail_port', 'mail_username', 'mail_password', 'mail_encryption', 'mail_from_address', 'mail_from_name',
+            'mail_mailer', 'mail_host', 'mail_port', 'mail_username', 'mail_password', 'mail_encryption', 'mail_from_address', 'mail_from_name', 'b2b_order_cc_email',
             'shop_mail_mailer', 'shop_mail_host', 'shop_mail_port', 'shop_mail_username', 'shop_mail_password', 'shop_mail_encryption', 'shop_mail_from_address', 'shop_mail_from_name',
             'vapi_key', 'vapi_assistant_id', 'spoki_key',
             'company_address', 'company_phone', 'company_email_public', 'company_vat',
@@ -89,6 +89,14 @@ class SettingController extends Controller
             'mail_encryption' => 'nullable|string',
             'mail_from_address' => 'nullable|email',
             'mail_from_name' => 'nullable|string',
+            'b2b_order_cc_email' => ['nullable', 'string', 'max:500', function ($attribute, $value, $fail) {
+                $emails = preg_split('/[,;\s]+/', trim((string) $value), -1, PREG_SPLIT_NO_EMPTY);
+                foreach ($emails as $email) {
+                    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        $fail("L'indirizzo email per conoscenza \"{$email}\" non è valido.");
+                    }
+                }
+            }],
             'shop_mail_mailer' => 'nullable|string',
             'shop_mail_host' => 'nullable|string',
             'shop_mail_port' => 'nullable|string',
