@@ -133,10 +133,12 @@
                         <span class="mr-3 text-base">🏷️</span>
                         <span>Gestione Linee</span>
                     </a>
+                    @if($user->is_super_admin)
                     <button type="button" @click="showWipeModal = true" class="w-full text-left text-rose-600 hover:bg-rose-50 hover:text-rose-700 font-bold rounded-xl group flex items-center px-3 py-2.5 text-sm transition-all duration-200 cursor-pointer">
                         <span class="mr-3 text-base">🗑️</span>
                         <span>Svuota</span>
                     </button>
+                    @endif
                 </div>
             </div>
             @endif
@@ -275,7 +277,9 @@
                     <a @click="mobileNavOpen = false" href="{{ route('admin.b2b.customers.index') }}" class="{{ request()->routeIs('admin.b2b.customers.*') ? $mobileActive : $mobileInactive }}">🏢 Clienti B2B</a>
                     <a @click="mobileNavOpen = false" href="{{ route('admin.b2b.products.index') }}" class="{{ request()->routeIs('admin.b2b.products.*') ? $mobileActive : $mobileInactive }}">📦 Inventario Prodotti</a>
                     <a @click="mobileNavOpen = false" href="{{ route('admin.b2b.brands.index') }}" class="{{ request()->routeIs('admin.b2b.brands.*') ? $mobileActive : $mobileInactive }}">🏷️ Gestione Linee</a>
+                    @if($user->is_super_admin)
                     <button type="button" @click="showWipeModal = true; mobileNavOpen = false;" class="w-full text-left block px-4 py-2.5 rounded-xl text-xs font-black text-rose-400 hover:text-white hover:bg-rose-950/40 cursor-pointer">🗑️ Svuota</button>
+                    @endif
                 </div>
                 @endif
 
@@ -310,6 +314,7 @@
     </div>
 </div>
 
+@if($user && $user->is_super_admin)
 <!-- Modale di Conferma Svuotamento B2B -->
 <div x-show="showWipeModal" 
      x-cloak
@@ -422,4 +427,5 @@
         </div>
     </div>
 </div>
+@endif
 

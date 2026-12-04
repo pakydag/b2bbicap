@@ -30,8 +30,8 @@ class B2bDashboardController extends Controller
     public function wipeData(Request $request)
     {
         $user = auth()->user();
-        if (!$user || $user->role !== 'admin') {
-            abort(403, 'Azione non autorizzata.');
+        if (!$user || $user->role !== 'admin' || !$user->is_super_admin) {
+            abort(403, 'Azione riservata esclusivamente al Super Amministratore.');
         }
 
         \Illuminate\Support\Facades\DB::transaction(function () {
