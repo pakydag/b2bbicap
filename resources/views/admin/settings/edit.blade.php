@@ -13,7 +13,7 @@
     </x-slot>
 
     <div class="py-12" x-data="{ 
-        activeTab: '{{ session('active_tab', 'generali') }}',
+        activeTab: '{{ old('active_tab', session('active_tab', 'generali')) }}',
         testEmailB2B: '{{ auth()->user()->email ?? '' }}',
         testEmailShop: '{{ auth()->user()->email ?? '' }}',
         b2bLoading: false,
@@ -81,6 +81,12 @@
                         </div>
                     @endif
 
+                    @if (session('error'))
+                        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+                            {{ session('error') }}
+                        </div>
+                    @endif
+
                     @if ($errors->any())
                         <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
                             <ul>
@@ -136,6 +142,7 @@
 
                     <form action="{{ route('admin.settings.update') }}" method="POST">
                         @csrf
+                        <input type="hidden" name="active_tab" :value="activeTab">
                         
                         <!-- TAB: Generali -->
                         <div x-show="activeTab === 'generali'" class="space-y-6">

@@ -176,7 +176,9 @@ class SettingController extends Controller
             }
         }
 
-        return redirect()->route('admin.settings.edit')->with('success', 'Configurazione aggiornata con successo.');
+        return redirect()->route('admin.settings.edit')
+            ->with('success', 'Configurazione aggiornata con successo.')
+            ->with('active_tab', $request->input('active_tab', 'generali'));
     }
 
     /**

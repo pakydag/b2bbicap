@@ -60,5 +60,13 @@ return Application::configure(basePath: dirname(__DIR__))
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response, \Throwable $exception, \Illuminate\Http\Request $request) {
+            if ($response->getStatusCode() === 419 && !$request->expectsJson()) {
+                return redirect()->back()
+                    ->withInput($request->except(['_token', 'password', 'password_confirmation', 'mail_password', 'shop_mail_password', 'stripe_secret', 'paypal_secret']))
+                    ->with('error', 'La sessione di questa pagina era scaduta (es. per inattività o per un nuovo accesso effettuato in un\'altra scheda). La pagina è stata aggiornata: riprova a salvare.');
+            }
+
+            return $response;
+        });
     })->create();
