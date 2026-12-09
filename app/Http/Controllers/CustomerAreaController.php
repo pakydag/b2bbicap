@@ -74,6 +74,8 @@ class CustomerAreaController extends Controller
                 ]);
             }
 
+            $redirectTo = $request->input('redirect_to') ?: session()->pull('url.intended', route('public.account.dashboard'));
+
             $isEn = app()->getLocale() === 'en';
             $successMsg = $isEn
                 ? 'Welcome back! You have successfully logged in to your Personal Area.'
