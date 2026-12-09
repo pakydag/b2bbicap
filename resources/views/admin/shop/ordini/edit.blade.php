@@ -1,15 +1,21 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="font-bold text-xl text-gray-800 leading-tight">Dettaglio Ordine Shop #{{ $ordine->numero_ordine }}</h2>
-            @if($ordine->stato === 'spedito')
-                <span class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 font-bold text-xs px-3 py-1 rounded-full">
-                    <span>🚚 Spedito</span>
-                    @if($ordine->tracking_number)
-                        <span>• Tracking: {{ $ordine->tracking_number }}</span>
-                    @endif
-                </span>
-            @endif
+            <div class="flex items-center gap-3">
+                @if($ordine->stato === 'spedito')
+                    <span class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 font-bold text-xs px-3 py-1 rounded-full">
+                        <span>🚚 Spedito</span>
+                        @if($ordine->tracking_number)
+                            <span>• Tracking: {{ $ordine->tracking_number }}</span>
+                        @endif
+                    </span>
+                @endif
+                <a href="{{ route('admin.shop.ordini.pdf', $ordine) }}" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black rounded-lg text-xs uppercase tracking-wider shadow transition duration-150">
+                    <span>📄</span>
+                    <span>Stampa / PDF</span>
+                </a>
+            </div>
         </div>
     </x-slot>
 

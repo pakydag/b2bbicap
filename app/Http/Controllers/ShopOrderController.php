@@ -19,6 +19,12 @@ class ShopOrderController extends Controller
         return view('admin.shop.ordini.edit', compact('ordine'));
     }
 
+    public function pdf(ShopOrder $ordine)
+    {
+        $ordine->load(['customer', 'items.variant.product']);
+        return view('admin.shop.ordini.pdf', compact('ordine'));
+    }
+
     public function update(Request $request, ShopOrder $ordine)
     {
         $validated = $request->validate([

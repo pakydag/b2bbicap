@@ -204,6 +204,7 @@ Route::middleware(['auth', 'admin'])->prefix('amministrazione')->name('admin.')-
         Route::resource('prodotti', \App\Http\Controllers\ShopProductController::class)->parameters(['prodotti' => 'prodotto']);
         Route::resource('clienti', \App\Http\Controllers\CustomerController::class)->parameters(['clienti' => 'cliente']);
         Route::resource('ordini', \App\Http\Controllers\ShopOrderController::class)->parameters(['ordini' => 'ordine']);
+        Route::get('ordini/{ordine}/pdf', [\App\Http\Controllers\ShopOrderController::class, 'pdf'])->name('ordini.pdf');
         
         // Configurazione Avanzata Shop
         Route::get('configurazione', [\App\Http\Controllers\ShopConfigurationController::class, 'edit'])->name('configuration');

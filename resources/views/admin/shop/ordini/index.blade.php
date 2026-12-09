@@ -92,8 +92,11 @@
                                                 <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">{{ ucfirst($o->stato) }}</span>
                                             @endif
                                         </td>
-                                        <td class="py-2 px-4 border-b text-right">
-                                            <a href="{{ route('admin.shop.ordini.edit', $o) }}" class="text-indigo-600 hover:text-indigo-900 mr-3 font-semibold">Gestisci Ordine</a>
+                                        <td class="py-2 px-4 border-b text-right whitespace-nowrap">
+                                            <a href="{{ route('admin.shop.ordini.pdf', $o) }}" target="_blank" class="inline-flex items-center gap-1 bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black px-2.5 py-1.5 rounded-lg text-xs uppercase shadow-sm transition duration-150 mr-2" title="Stampa / Scarica PDF Ordine">
+                                                📄 PDF
+                                            </a>
+                                            <a href="{{ route('admin.shop.ordini.edit', $o) }}" class="text-indigo-600 hover:text-indigo-900 font-semibold">Gestisci Ordine</a>
                                         </td>
                                     </tr>
                                 @empty

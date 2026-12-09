@@ -277,10 +277,15 @@
                                     <td class="py-3.5 px-4 text-right font-black text-slate-900 whitespace-nowrap">
                                         € {{ number_format($order->totale_ordine, 2, ',', '.') }}
                                     </td>
-                                    <td class="py-3.5 px-4 text-center">
-                                        <a href="{{ route('admin.shop.ordini.edit', $order->id) }}" class="inline-flex items-center justify-center w-7 h-7 bg-gray-100 hover:bg-slate-900 hover:text-white text-gray-700 rounded-lg text-xs transition" title="Gestisci Ordine">
-                                            ✏️
-                                        </a>
+                                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                        <div class="inline-flex items-center gap-1.5">
+                                            <a href="{{ route('admin.shop.ordini.pdf', $order->id) }}" target="_blank" class="inline-flex items-center justify-center w-7 h-7 bg-yellow-400 hover:bg-yellow-300 text-slate-950 rounded-lg text-xs shadow-xs transition" title="Stampa / PDF Ordine">
+                                                📄
+                                            </a>
+                                            <a href="{{ route('admin.shop.ordini.edit', $order->id) }}" class="inline-flex items-center justify-center w-7 h-7 bg-gray-100 hover:bg-slate-900 hover:text-white text-gray-700 rounded-lg text-xs transition" title="Gestisci Ordine">
+                                                ✏️
+                                            </a>
+                                        </div>
                                     </td>
                                 </tr>
                             @empty
